@@ -12,7 +12,7 @@ FROM docker.io/rclone/rclone:1.75.2 AS rclone
 FROM --platform=$BUILDPLATFORM docker.io/library/golang:1.27.2-alpine3.24 AS age
 ARG TARGETOS TARGETARCH
 # renovate: datasource=go depName=filippo.io/age
-ARG AGE_VERSION=v1.3.2
+ARG AGE_VERSION=v1.4.0
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
       go install -trimpath -ldflags="-s -w" filippo.io/age/cmd/age@$AGE_VERSION filippo.io/age/cmd/age-keygen@$AGE_VERSION \
     && mkdir /out && find /go/bin -type f -exec cp {} /out/ \;
