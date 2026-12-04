@@ -17,7 +17,7 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
       go install -trimpath -ldflags="-s -w" filippo.io/age/cmd/age@$AGE_VERSION filippo.io/age/cmd/age-keygen@$AGE_VERSION \
     && mkdir /out && find /go/bin -type f -exec cp {} /out/ \;
 
-FROM docker.io/library/alpine:3.24
+FROM docker.io/library/alpine:3.25
 LABEL org.opencontainers.image.source="https://github.com/mfmseth/pi-backup"
 LABEL org.opencontainers.image.description="Nightly encrypted backups of Pocket ID and Technitium to Cloudflare R2, with one-command restores"
 RUN apk add --no-cache jq tar
