@@ -7,10 +7,46 @@
   ],
   "packageRules": [
     {
-      "matchPackageNames": ["ghcr.io/pocket-id/pocket-id"],
+      "matchPackageNames": [
+        "ghcr.io/pocket-id/pocket-id"
+      ],
       "description": "Merging a Pocket ID bump publishes a new image tag with that version; the deploy repo then bumps pocket-id and pi-backup together.",
       "prBodyNotes": [
         "**Merge this before the Pocket ID bump in homelab-compose.** pi-backup's export only works with the same Pocket ID version as the live database; homelab-compose's CI fails its Pocket ID PR until this image tag exists and Renovate has added the matching pi-backup bump to it."
+      ]
+    },
+    {
+      "description": "Every non-major update merges itself (patch, minor, digest, pin) once its release is 3+ days old and the PR checks pass. Majors and breaking 0.x bumps are excluded by the next rules.",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest",
+        "pin",
+        "pinDigest"
+      ],
+      "automerge": true,
+      "minimumReleaseAge": "3 days",
+      "minimumReleaseAgeBehaviour": "timestamp-optional"
+    },
+    {
+      "description": "Majors never auto-merge. The needs-review label makes github-pr-notify (homelab-k8s) send a Pushover.",
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "automerge": false,
+      "addLabels": [
+        "needs-review"
+      ]
+    },
+    {
+      "description": "Breaking changes: in 0.x versions a minor bump is breaking (semver), so treat it like a major.",
+      "matchUpdateTypes": [
+        "minor"
+      ],
+      "matchCurrentVersion": "/^v?0\\./",
+      "automerge": false,
+      "addLabels": [
+        "needs-review"
       ]
     }
   ]

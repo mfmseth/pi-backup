@@ -1,0 +1,34 @@
+# Pull requests (Renovate's included) get build.yml's smoke test, read-only:
+# nothing is published from here, so fork code never sees package-write
+# access. Renovate only auto-merges once this passes.
+name: test
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Read Pocket ID version
+        id: version
+        run: |
+          v=$(sed -nE 's#^FROM ghcr.io/pocket-id/pocket-id:v([0-9.]+)( .*)?$#\1#p' Containerfile)
+          test -n "$v" || { echo "no pocket-id version in Containerfile"; exit 1; }
+          echo "pocket_id=$v" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: Containerfile
+          load: true
+          tags: pi-backup:test
+      - name: Smoke test
+        run: sh .github/smoke-test.sh pi-backup:test "${{ steps.version.outputs.pocket_id }}"
