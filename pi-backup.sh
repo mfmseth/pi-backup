@@ -50,9 +50,21 @@ push() {
 
 case "$KEEP" in '' | *[!0-9]* | 0) die "KEEP must be a whole number of at least 1" ;; esac
 
+# Run op, retrying with growing waits (OP_RETRY_WAIT, 2x, 3x, ...) for up to
+# OP_TRIES tries: one short DNS or network blip mustn't cost a backup run.
+op_retry() { # op arguments...
+  n=1
+  until op "$@"; do
+    [ "$n" -lt "${OP_TRIES:-5}" ] || return 1
+    log "op failed, retrying in $((n * ${OP_RETRY_WAIT:-10}))s ($n/${OP_TRIES:-5})" >&2
+    sleep $((n * ${OP_RETRY_WAIT:-10}))
+    n=$((n + 1))
+  done
+}
+
 op_read() { # op:// reference
   [ -n "${OP_SERVICE_ACCOUNT_TOKEN:-}" ] || die "OP_SERVICE_ACCOUNT_TOKEN is not set (needed to read $1)"
-  op read "$1" || die "cannot read $1"
+  op_retry read "$1" || die "cannot read $1"
 }
 
 # rclone remote `r2:` from S3_* or, for whatever isn't set, the 1Password item
@@ -64,7 +76,7 @@ storage() {
     || [ -z "${S3_ENDPOINT:-}" ]; then
     [ -n "${OP_SERVICE_ACCOUNT_TOKEN:-}" ] \
       || die "OP_SERVICE_ACCOUNT_TOKEN is not set (needed to read op://$VAULT/$R2_ITEM)"
-    item=$(op item get "$R2_ITEM" --vault "$VAULT" --reveal --format json) \
+    item=$(op_retry item get "$R2_ITEM" --vault "$VAULT" --reveal --format json) \
       || die "cannot read 1Password item '$R2_ITEM' in vault '$VAULT'"
     field() { printf '%s' "$item" | jq -r --arg l "$1" '[.fields[] | select(.label == $l) | .value][0] // empty'; }
     : "${S3_ACCESS_KEY_ID:=$(field access_key_id)}"

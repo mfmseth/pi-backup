@@ -78,6 +78,14 @@ jobs:
           # An existing config is never overwritten without FORCE=1.
           ! docker run --rm $s3 -e AGE_IDENTITY="$(grep AGE-SECRET-KEY key.txt)" -v "$PWD/dns2:/etc/dns" "$img" restore technitium 2>err.txt
           grep -q FORCE=1 err.txt
+          # A failing op is retried: this fake fails twice, then returns the
+          # age public key, and the backup still goes through.
+          printf '#!/bin/sh\nn=$(cat /tmp/n 2>/dev/null || echo 0); echo $((n + 1)) >/tmp/n\n[ "$n" -ge 2 ] || exit 1\ngrep -o "age1[0-9a-z]*" /key.txt\n' >fakeop
+          chmod +x fakeop
+          docker run --rm $s3 -e TARGETS=technitium -e OP_SERVICE_ACCOUNT_TOKEN=x -e OP_RETRY_WAIT=0 \
+            -v "$PWD/fakeop:/usr/local/bin/op" -v "$PWD/key.txt:/key.txt" -v "$PWD/dns:/etc/dns" "$img" backup 2>&1 | tee retry.txt
+          test "$(grep -c 'op failed, retrying' retry.txt)" = 2
+          grep -q 'uploaded technitium/' retry.txt
 
       - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
         with:

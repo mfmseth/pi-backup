@@ -57,6 +57,7 @@ from 1Password with a service-account token.
 | `AGE_IDENTITY` | `private_key` from `AGE_ITEM` | age private key (`AGE-SECRET-KEY-1...`), read only by `restore`. |
 | `TARGETS` | `pocket-id technitium` | Which targets to back up. |
 | `KEEP` | `14` | How many backups of each target to keep. |
+| `OP_TRIES`, `OP_RETRY_WAIT` | `5`, `10` | A failing 1Password read is tried up to `OP_TRIES` times, waiting `OP_RETRY_WAIT` seconds, then twice that, and so on (100 s in all by default), so a short DNS or network blip doesn't cost a backup. |
 | `BACKUP_SCHEDULE` | `25 7 * * *` | Cron schedule, UTC. |
 | `PUSH_URL` | (none) | Uptime Kuma push URL: called with `status=up` after a night where every target succeeded, `status=down&msg=<error>` as soon as a backup fails. |
 | `ENCRYPTION_KEY` | read from `op://$OP_VAULT/pocket-id/encryption_key` | Pocket ID's `ENCRYPTION_KEY`, needed for its export and import. |
